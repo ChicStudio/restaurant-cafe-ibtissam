@@ -186,6 +186,7 @@ function renderList() {
     grid.append(card);
   });
   sec.append(el("h3", "", c.name[lang]), grid); list.append(sec);
+  reveal("#menuList h3, #menuList .item");
   if (c.id === "formules") list.append(el("p", "menu-hint", t("pick")));
   else { const back = el("button", "back-sets", t("backSets")); back.type = "button"; back.addEventListener("click", () => showCategory("formules")); list.append(back); }
   $$(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === activeCat));
@@ -317,7 +318,7 @@ $("#itemForm").addEventListener("submit", e => {
   e.preventDefault();
   const p = picks(), same = cart.find(l => l.id === current.id && l.picks.join() === p.join());
   if (same) same.qty = Math.min(99, same.qty + qty); else cart.push({ id: current.id, picks: p, qty });
-  closeWin($("#itemDlg")); save(); $("#live").textContent = `${t("added")} : ${current.name[lang]}`;
+  closeWin($("#itemDlg")); save(); bump(); $("#live").textContent = `${t("added")} : ${current.name[lang]}`;
 });
 
 /* ---------- cart + WhatsApp ---------- */
@@ -408,6 +409,33 @@ function contacts() {
   $$("[data-directions]").forEach(a => link(a, CONFIG.mapQuery && `https://www.google.com/maps/dir/?api=1&destination=${enc}`, true));
   const src = `https://www.google.com/maps?q=${enc}&hl=${lang}&z=17&output=embed`;
   if (CONFIG.mapQuery && $("#map").getAttribute("src") !== src) $("#map").src = src;
+}
+
+/* ---------- scroll animations ---------- */
+const moving = window.IntersectionObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const watcher = moving && new IntersectionObserver(entries => {
+  entries.filter(e => e.isIntersecting).forEach((e, i) => {
+    e.target.style.setProperty("--d", Math.min(i, 5) * 0.09 + "s");
+    e.target.classList.add("in"); watcher.unobserve(e.target);
+  });
+}, { rootMargin: "0px 0px -6% 0px" });
+function reveal(selector) {
+  if (!watcher) return;
+  $$(selector).forEach(n => { n.classList.add("rv"); watcher.observe(n); });
+}
+/* once finished, remove the classes so hover effects work normally */
+document.addEventListener("animationend", e => { if (e.animationName === "rise" || e.animationName === "unveil") e.target.classList.remove("rv"); });
+reveal(".section h2, .section .sub, .about p, .specs li, .arch, .shot, .review, .info > div, .contact .actions, .map, .footer-in > *");
+
+const bar = el("span", "progress"); $("#header").append(bar);
+function onScroll() {
+  const room = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = `scaleX(${room > 0 ? Math.min(1, window.pageYOffset / room) : 0})`;
+  $("#header").classList.toggle("scrolled", window.pageYOffset > 8);
+}
+window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+function bump() {
+  ["#badge", "#cartbar"].forEach(s => { const n = $(s); n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); });
 }
 
 /* ---------- language ---------- */
