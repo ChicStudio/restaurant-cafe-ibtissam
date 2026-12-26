@@ -25,7 +25,7 @@
 <link rel="icon" type="image/png" href="assets/icons/favicon.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -192,7 +192,7 @@
   <span id="barCount"></span><b id="barTotal"></b><span data-i18n="seeCart">Voir le panier</span>
 </button>
 
-<dialog class="sheet" id="itemDlg" aria-labelledby="itemName">
+<div class="modal" id="itemDlg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="itemName">
   <form id="itemForm" novalidate>
     <div class="sheet-head"><h3 id="itemName"></h3><button type="button" class="x" data-close data-i18n-aria="close" aria-label="Fermer">×</button></div>
     <div class="sheet-body">
@@ -204,9 +204,9 @@
     </div>
     <div class="sheet-foot"><button type="submit" class="btn gold full" id="addBtn"></button></div>
   </form>
-</dialog>
+</div></div>
 
-<dialog class="sheet" id="cartDlg" aria-labelledby="cartTitle">
+<div class="modal" id="cartDlg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
   <div class="sheet-head"><div><h3 id="cartTitle" data-i18n="cartTitle">Votre commande</h3><small>Café &amp; Restaurant Ibtissam · <span id="cartCount"></span></small></div>
     <button type="button" class="x" data-close data-i18n-aria="close" aria-label="Fermer">×</button></div>
   <div class="sheet-body">
@@ -216,19 +216,19 @@
   </div>
   <div class="sheet-foot">
     <p class="total"><span data-i18n="total">Total</span><b id="cartTotal"></b></p>
-    <a class="btn wa full" id="waOrder" target="_blank" rel="noopener" data-i18n="waOrder">Commander sur WhatsApp</a>
+    <a class="btn wa full" id="waOrder" rel="noopener" data-i18n="waOrder">Commander sur WhatsApp</a>
     <button type="button" class="link" id="goMenu" data-i18n="browse">Voir la carte</button>
   </div>
-</dialog>
+</div></div>
 
-<dialog class="viewer" id="viewer" aria-label="Galerie">
+<div class="modal viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Galerie" hidden>
   <button type="button" class="x" data-close aria-label="Fermer" data-i18n-aria="close">×</button>
   <button type="button" class="nav-btn prev" id="prev" aria-label="←">‹</button>
   <figure><img id="viewImg" alt=""><figcaption id="viewCap"></figcaption></figure>
   <button type="button" class="nav-btn next" id="next" aria-label="→">›</button>
-</dialog>
+</div>
 
 <p class="sr" aria-live="polite" id="live"></p>
-<script src="script.js?v=2" defer></script>
+<script src="script.js?v=3" defer></script>
 </body>
 </html>

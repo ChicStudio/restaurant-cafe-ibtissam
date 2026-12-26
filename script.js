@@ -49,12 +49,15 @@ const T = {
   follow: L("Réseaux", "Social", "تابعونا"), directions: L("Itinéraire", "Directions", "الاتجاهات"),
   tagline: L("Spécialité marocaine, française et italienne", "Moroccan, French and Italian specialities", "تخصصات مغربية وفرنسية وإيطالية"),
   backTop: L("Retour en haut", "Back to top", "العودة إلى الأعلى"), seeCart: L("Voir le panier", "View cart", "عرض السلة"),
+  pick: L("Touchez une catégorie ci-dessus pour voir ses plats.", "Tap a category above to see its dishes.", "اضغط على صنف في الأعلى لعرض أطباقه."),
+  backSets: L("Revenir aux menus complets", "Back to set menus", "العودة إلى الوجبات الكاملة"),
+  again: L("Touchez encore pour vider", "Tap again to empty", "اضغط مرة أخرى للإفراغ"),
   qty: L("Quantité", "Quantity", "الكمية"), add: L("Ajouter au panier", "Add to cart", "أضف إلى السلة"),
   unit: L("Prix unitaire", "Unit price", "ثمن الوحدة"), added: L("Ajouté au panier", "Added to cart", "تمت الإضافة إلى السلة"),
   cartTitle: L("Votre commande", "Your order", "طلبكم"), empty: L("Vider", "Empty", "إفراغ"),
   cartEmpty: L("Votre panier est vide.", "Your cart is empty.", "سلتكم فارغة."), total: L("Total", "Total", "المجموع"),
   waOrder: L("Commander sur WhatsApp", "Order on WhatsApp", "اطلب عبر واتساب"), browse: L("Voir la carte", "See the menu", "تصفح القائمة"),
-  confirmEmpty: L("Vider le panier ?", "Empty the cart?", "هل تريد إفراغ السلة؟"), remove: L("Supprimer", "Delete", "حذف"),
+  remove: L("Supprimer", "Delete", "حذف"),
   items: L(n => `${n} article${n > 1 ? "s" : ""}`, n => `${n} item${n > 1 ? "s" : ""}`, n => `عدد الأطباق: ${n}`),
   cur: L("DH", "DH", "درهم"),
   waHead: L("NOUVELLE COMMANDE", "NEW ORDER", "طلب جديد"), waDetail: L("DÉTAIL DE LA COMMANDE", "ORDER DETAILS", "تفاصيل الطلب"),
@@ -168,21 +171,30 @@ const total = () => cart.reduce((s,l) => s + l.qty * resolve(ITEMS[l.id], l.pick
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 /* ---------- menu + category strip ---------- */
-function renderMenu() {
+let activeCat = "formules";
+function renderList() {
   const list = $("#menuList"); list.textContent = "";
-  MENU.forEach(c => {
-    const sec = el("div", "cat" + (c.id === "formules" ? " formulas" : "")); sec.id = "cat-" + c.id;
-    const grid = el("div", "items");
-    c.items.forEach(a => {
-      const it = ITEMS[a[0]], card = el("article", "item"); card.dataset.id = it.id;
-      const foot = el("div", "item-foot"), btn = el("button", "btn gold", t("order"));
-      btn.type = "button"; btn.setAttribute("aria-label", `${t("order")} — ${it.name[lang]}`);
-      foot.append(el("span", "price", money(it.price)), btn);
-      card.append(el("h4", "", it.name[lang]), el("p", "", it.desc[lang]), foot);
-      grid.append(card);
-    });
-    sec.append(el("h3", "", c.name[lang]), grid); list.append(sec);
+  const c = MENU.find(m => m.id === activeCat);
+  const sec = el("div", "cat" + (c.id === "formules" ? " formulas" : "")); sec.id = "cat-" + c.id;
+  const grid = el("div", "items");
+  c.items.forEach(a => {
+    const it = ITEMS[a[0]], card = el("article", "item"); card.dataset.id = it.id;
+    const foot = el("div", "item-foot"), btn = el("button", "btn gold", t("order"));
+    btn.type = "button"; btn.setAttribute("aria-label", `${t("order")} — ${it.name[lang]}`);
+    foot.append(el("span", "price", money(it.price)), btn);
+    card.append(el("h4", "", it.name[lang]), el("p", "", it.desc[lang]), foot);
+    grid.append(card);
   });
+  sec.append(el("h3", "", c.name[lang]), grid); list.append(sec);
+  if (c.id === "formules") list.append(el("p", "menu-hint", t("pick")));
+  else { const back = el("button", "back-sets", t("backSets")); back.type = "button"; back.addEventListener("click", () => showCategory("formules")); list.append(back); }
+  $$(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === activeCat));
+}
+function showCategory(id) {
+  activeCat = id; renderList();
+  $("#menuList").scrollIntoView({ block: "start" });
+}
+function renderMenu() {
   const track = $("#track"); track.textContent = "";
   /* enough copies to loop seamlessly on very wide screens; copies are hidden from keyboard and screen readers */
   for (let copy = 0; copy < 3; copy++) MENU.forEach(c => {
@@ -190,6 +202,7 @@ function renderMenu() {
     if (copy) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
     track.append(b);
   });
+  renderList();
 }
 
 (function marquee() {
@@ -215,15 +228,30 @@ function renderMenu() {
   requestAnimationFrame(step);
   box.addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
-    pause(4000); document.getElementById("cat-" + b.dataset.cat).scrollIntoView();
+    pause(4000); showCategory(b.dataset.cat);
   });
 })();
 
-/* ---------- dialogs ---------- */
-function open(d) { if (!d.open) d.showModal(); document.body.classList.add("locked"); }
-$$("dialog").forEach(d => {
-  d.addEventListener("close", () => { if (!$("dialog[open]")) document.body.classList.remove("locked"); });
-  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+/* ---------- pop-up windows ---------- */
+let opener = null;
+const openModal = () => $(".modal:not([hidden])");
+function openWin(d) {
+  if (!openModal()) opener = document.activeElement;
+  d.hidden = false; document.body.classList.add("locked"); d.querySelector(".x").focus();
+}
+function closeWin(d) {
+  d.hidden = true; if (!openModal()) document.body.classList.remove("locked");
+  if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+}
+$$(".modal").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) closeWin(d); }));
+document.addEventListener("keydown", e => {
+  const d = openModal(); if (!d) return;
+  if (e.key === "Escape") return closeWin(d);
+  if (e.key !== "Tab") return;
+  const f = [...d.querySelectorAll("button, a[href], input")].filter(x => x.offsetParent !== null);
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
 /* ---------- item window ---------- */
@@ -264,7 +292,7 @@ function openItem(id) {
   $("#itemName").textContent = current.name[lang]; $("#itemDesc").textContent = current.desc[lang];
   const box = $("#itemOpts"); box.textContent = "";
   current.opts.forEach((o, g) => { const w = el("div"); w.id = "grp" + g; w.append(fieldset(o, "o" + g)); box.append(w); });
-  drawSubs(); price(); open($("#itemDlg")); $("#itemDlg .sheet-body").scrollTop = 0;
+  drawSubs(); price(); openWin($("#itemDlg")); $("#itemDlg .sheet-body").scrollTop = 0;
 }
 $("#menuList").addEventListener("click", e => { const c = e.target.closest(".item"); if (c) openItem(c.dataset.id); });
 $("#itemOpts").addEventListener("change", () => { drawSubs(); price(); });
@@ -274,7 +302,7 @@ $("#itemForm").addEventListener("submit", e => {
   e.preventDefault();
   const p = picks(), same = cart.find(l => l.id === current.id && l.picks.join() === p.join());
   if (same) same.qty = Math.min(99, same.qty + qty); else cart.push({ id: current.id, picks: p, qty });
-  $("#itemDlg").close(); save(); $("#live").textContent = `${t("added")} : ${current.name[lang]}`;
+  closeWin($("#itemDlg")); save(); $("#live").textContent = `${t("added")} : ${current.name[lang]}`;
 });
 
 /* ---------- cart + WhatsApp ---------- */
@@ -307,7 +335,7 @@ function renderCart() {
   a.hidden = !CONFIG.whatsapp;
 }
 function save() { store.set("ibt-cart", JSON.stringify(cart)); renderCart(); }
-$$("[data-cart-open]").forEach(b => b.addEventListener("click", () => open($("#cartDlg"))));
+$$("[data-cart-open]").forEach(b => b.addEventListener("click", () => openWin($("#cartDlg"))));
 $("#cartList").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const l = cart[b.dataset.i];
@@ -317,8 +345,13 @@ $("#cartList").addEventListener("click", e => {
   save();
   const again = $(`#cartList [data-act="${b.dataset.act}"][data-i="${b.dataset.i}"]`); (again || $("#cartDlg .x")).focus();
 });
-$("#emptyBtn").addEventListener("click", () => { if (confirm(t("confirmEmpty"))) { cart = []; save(); } });
-$("#goMenu").addEventListener("click", () => { $("#cartDlg").close(); $("#menu").scrollIntoView(); });
+let armed = 0;
+$("#emptyBtn").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (armed) { clearTimeout(armed); armed = 0; b.textContent = t("empty"); cart = []; save(); return; }
+  b.textContent = t("again"); armed = setTimeout(() => { armed = 0; b.textContent = t("empty"); }, 3000);
+});
+$("#goMenu").addEventListener("click", () => { closeWin($("#cartDlg")); $("#menu").scrollIntoView(); });
 
 /* ---------- gallery ---------- */
 const shots = $$(".shot img"); let shown = 0;
@@ -327,7 +360,7 @@ function show(i) {
   $("#viewImg").src = shots[shown].dataset.full; $("#viewImg").alt = shots[shown].alt;
   $("#viewCap").textContent = `${shots[shown].alt} · ${shown + 1}/${shots.length}`;
 }
-$$(".shot").forEach((b, i) => b.addEventListener("click", () => { show(i); open($("#viewer")); }));
+$$(".shot").forEach((b, i) => b.addEventListener("click", () => { show(i); openWin($("#viewer")); }));
 $("#prev").addEventListener("click", () => show(shown - 1));
 $("#next").addEventListener("click", () => show(shown + 1));
 $("#viewer").addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(shown - 1); if (e.key === "ArrowRight") show(shown + 1); });
@@ -354,7 +387,7 @@ function contacts() {
   $$("[data-row]").forEach(e => e.hidden = !has[e.dataset.row]);
   const link = (a, url, external) => { a.hidden = !url; if (!url) return; a.href = url; if (external) { a.target = "_blank"; a.rel = "noopener"; } };
   $$("[data-call]").forEach(a => link(a, CONFIG.phone && "tel:" + CONFIG.phone));
-  $$("[data-wa]").forEach(a => link(a, CONFIG.whatsapp && "https://wa.me/" + CONFIG.whatsapp, true));
+  $$("[data-wa]").forEach(a => link(a, CONFIG.whatsapp && "https://wa.me/" + CONFIG.whatsapp));
   $$("[data-mail]").forEach(a => link(a, CONFIG.email && "mailto:" + CONFIG.email));
   $$("[data-social]").forEach(a => link(a, CONFIG[a.dataset.social], true));
   $$("[data-directions]").forEach(a => link(a, CONFIG.mapQuery && `https://www.google.com/maps/dir/?api=1&destination=${enc}`, true));
