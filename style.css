@@ -14,7 +14,7 @@
 :root{--saffron:#E8A317;--royal:#1D4ED8;--wood:#8C583A;--night:#0E1B4D;--plaster:#FBF7EF;--card:#FFFDF9;--ink:#1B1F33;--muted:#5C5A66;--awning:#EBB08B;
   --head:72px;--chips:66px;--display:Marcellus,Tajawal,Georgia,serif;--body:Figtree,Tajawal,system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:var(--head);-webkit-text-size-adjust:100%}
+html{scroll-padding-top:var(--head);-webkit-text-size-adjust:100%}
 body{font:400 1rem/1.6 var(--body);color:var(--ink);background:var(--plaster);overflow-x:clip}
 img{max-width:100%;display:block}
 [hidden]{display:none!important}
@@ -211,3 +211,5 @@ button,a{touch-action:manipulation}
 .cat{padding-top:30px}
 .menu-hint{margin-top:22px;text-align:center;color:var(--muted)}
 .back-sets{display:block;margin:26px auto 0;min-height:48px;padding:0 24px;border:2px solid var(--royal);border-radius:999px;color:var(--royal);font-weight:700}
+#nojs{padding:12px 16px;background:#9B1C1C;color:#fff;text-align:center;font-weight:700;opacity:0;height:0;overflow:hidden;padding-block:0;animation:nojs 0s 3s forwards}
+@keyframes nojs{to{opacity:1;height:auto;padding-block:12px}}

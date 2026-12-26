@@ -190,9 +190,22 @@ function renderList() {
   else { const back = el("button", "back-sets", t("backSets")); back.type = "button"; back.addEventListener("click", () => showCategory("formules")); list.append(back); }
   $$(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === activeCat));
 }
+/* Instant jumps: a smooth scroll can be cancelled on some phones while the category strip is moving. */
+function jump(id) {
+  const target = id === "top" ? null : document.getElementById(id);
+  const gap = id === "menuList" ? $("#header").offsetHeight + $("#chips").offsetHeight : $("#header").offsetHeight;
+  window.scrollTo(0, target ? Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - gap) : 0);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const id = a.getAttribute("href").slice(1);
+  if (id !== "top" && !document.getElementById(id)) return;
+  e.preventDefault(); if (id === "main") $("#main").setAttribute("tabindex", "-1"), $("#main").focus({ preventScroll: true });
+  setNav(false); jump(id);
+});
 function showCategory(id) {
   activeCat = id; renderList();
-  $("#menuList").scrollIntoView({ block: "start" });
+  jump("menuList");
 }
 function renderMenu() {
   const track = $("#track"); track.textContent = "";
@@ -208,6 +221,8 @@ function renderMenu() {
 (function marquee() {
   const box = $("#chips"); let pos = 0, last = 0, hold = 0, hover = false, touching = false;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let onScreen = !window.IntersectionObserver;
+  if (window.IntersectionObserver) new IntersectionObserver(es => onScreen = es[es.length - 1].isIntersecting).observe(box);
   const pause = (ms = 2500) => hold = performance.now() + ms;
   box.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
   box.addEventListener("pointerleave", () => hover = false);
@@ -217,7 +232,7 @@ function renderMenu() {
   function step(now) {
     const dt = Math.min(now - (last || now), 50); last = now;
     const one = $("#track").scrollWidth / 3;
-    const stop = hover || touching || now < hold || box.contains(document.activeElement) && document.activeElement.matches(":focus-visible") || calm.matches;
+    const stop = !onScreen || hover || touching || now < hold || box.contains(document.activeElement) && document.activeElement.matches(":focus-visible") || calm.matches;
     if (!stop && one) {
       if (Math.abs(box.scrollLeft - pos) > 2) pos = box.scrollLeft;
       pos += dt * 0.03; if (pos >= one) pos -= one;
@@ -351,7 +366,7 @@ $("#emptyBtn").addEventListener("click", e => {
   if (armed) { clearTimeout(armed); armed = 0; b.textContent = t("empty"); cart = []; save(); return; }
   b.textContent = t("again"); armed = setTimeout(() => { armed = 0; b.textContent = t("empty"); }, 3000);
 });
-$("#goMenu").addEventListener("click", () => { closeWin($("#cartDlg")); $("#menu").scrollIntoView(); });
+$("#goMenu").addEventListener("click", () => { closeWin($("#cartDlg")); jump("menu"); });
 
 /* ---------- gallery ---------- */
 const shots = $$(".shot img"); let shown = 0;
@@ -408,3 +423,5 @@ function setLang(l) {
 }
 $$("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 setLang(lang);
+
+document.getElementById("nojs").remove();
